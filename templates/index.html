@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Agent Workspace - build, manage, and run multi-agent pipelines from a lightweight dashboard.">
+    <title>{{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">&#9670;</span>
+                <span class="logo-text">{{ app_name }}</span>
+            </div>
+            <button class="sidebar-toggle" id="sidebarToggle" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">&#9776;</button>
+        </div>
+        <nav class="sidebar-nav" aria-label="Main navigation">
+            <a href="#" class="nav-item active" data-page="agents">
+                <span class="nav-icon">&#9733;</span>
+                <span class="nav-label">Agents</span>
+            </a>
+            <a href="#" class="nav-item" data-page="pipelines">
+                <span class="nav-icon">&#10227;</span>
+                <span class="nav-label">Pipelines</span>
+            </a>
+            <a href="#" class="nav-item" data-page="settings">
+                <span class="nav-icon">&#9881;</span>
+                <span class="nav-label">Settings</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="version">v{{ app_version }}</div>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <div class="mode-banner" id="modeBanner" hidden>
+            <span id="modeBannerText"></span>
+        </div>
+
+        <!-- Agents page -->
+        <section class="page active" id="page-agents">
+            <div class="page-header">
+                <div>
+                    <h1>Agents</h1>
+                    <p class="page-subtitle">Define reusable roles, prompts, and tool permissions.</p>
+                </div>
+                <button class="btn btn-primary" id="newAgentBtn" type="button" disabled>+ New Agent</button>
+            </div>
+            <div class="agent-grid" id="agentGrid"></div>
+            <div class="empty-state" id="agentsEmpty" hidden>
+                <div class="empty-icon">&#9733;</div>
+                <p>No agents yet. Create one to get started.</p>
+            </div>
+        </section>
+
+        <!-- Agent modal -->
+        <div class="modal-overlay" id="agentModal">
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agentModalTitle">
+                <div class="modal-header">
+                    <h2 id="agentModalTitle">New Agent</h2>
+                    <button class="modal-close" type="button" data-close-modal="agentModal" aria-label="Close">&times;</button>
+                </div>
+                <form id="agentForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="agentOriginalName">
+                        <div class="form-group">
+                            <label for="agentName">Name</label>
+                            <input type="text" id="agentName" required maxlength="64" placeholder="e.g. my-developer-agent" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="agentPrompt">System Prompt</label>
+                            <textarea id="agentPrompt" rows="4" maxlength="20000" placeholder="You are a helpful assistant that..."></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="agentProvider">Provider</label>
+                                <select id="agentProvider">
+                                    <option value="">Default (from settings)</option>
+                                    <option value="openai">OpenAI</option>
+                                    <option value="anthropic">Anthropic</option>
+                                    <option value="gemini">Gemini</option>
+                                    <option value="vertex">Vertex AI</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="agentCapabilities">Capabilities</label>
+                                <input type="text" id="agentCapabilities" maxlength="300" placeholder="e.g. Code generation, file operations">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group checkbox-group">
+                                <label><input type="checkbox" id="agentBuiltinTools" checked> Use Built-in Tools</label>
+                            </div>
+                            <div class="form-group">
+                                <label for="agentDisabledTools">Disabled Tools</label>
+                                <input type="text" id="agentDisabledTools" placeholder="delete_file, execute_shell_command">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="agentCheckpointDir">Checkpoint Directory <span class="hint">(relative folder name, blank = auto)</span></label>
+                            <input type="text" id="agentCheckpointDir" maxlength="64" placeholder="my-agent-checkpoints">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" data-close-modal="agentModal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="agentSubmitBtn">Create Agent</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Pipelines page -->
+        <section class="page" id="page-pipelines">
+            <div class="page-header">
+                <div>
+                    <h1>Pipelines</h1>
+                    <p class="page-subtitle">Connect agents and safe actions into repeatable workflows.</p>
+                </div>
+                <button class="btn btn-primary" id="newPipelineBtn" type="button" disabled>+ New Pipeline</button>
+            </div>
+            <div class="pipeline-grid" id="pipelineGrid"></div>
+            <div class="empty-state" id="pipelinesEmpty" hidden>
+                <div class="empty-icon">&#10227;</div>
+                <p>No pipelines yet. Create one to orchestrate agents.</p>
+            </div>
+        </section>
+
+        <!-- Pipeline modal -->
+        <div class="modal-overlay" id="pipelineModal">
+            <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="pipelineModalTitle">
+                <div class="modal-header">
+                    <h2 id="pipelineModalTitle">New Pipeline</h2>
+                    <button class="modal-close" type="button" data-close-modal="pipelineModal" aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="pipelineOriginalName">
+
+                    <div class="pipeline-section">
+                        <h3>Pipeline Info</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pipelineName">Name</label>
+                                <input type="text" id="pipelineName" maxlength="64" placeholder="e.g. bug-triage-pipeline" autocomplete="off">
+                            </div>
+                            <div class="form-group flex-2">
+                                <label for="pipelineDesc">Description</label>
+                                <input type="text" id="pipelineDesc" maxlength="500" placeholder="Automated triage workflow">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="pipelineEntryPoint">Entry Point Node ID <span class="hint">(blank = first node)</span></label>
+                            <input type="text" id="pipelineEntryPoint" maxlength="64" placeholder="collect-notes" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="pipeline-section">
+                        <h3>Add Node</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="nodeId">Node ID</label>
+                                <input type="text" id="nodeId" maxlength="64" placeholder="e.g. collect-notes" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="nodeType">Type</label>
+                                <select id="nodeType">
+                                    <option value="agent">Agent</option>
+                                    <option value="action">Action</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="nodeAgent">Agent <span class="hint">(agent nodes)</span></label>
+                                <select id="nodeAgent">
+                                    <option value="">Loading agents...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="nodePrompt" id="nodePromptLabel">Prompt Template <span class="hint" id="nodePromptHint">({field} inserts a state value)</span></label>
+                            <textarea id="nodePrompt" rows="2" maxlength="20000" placeholder="Process this input: {collect}"></textarea>
+                        </div>
+                        <button type="button" class="btn btn-sm" id="addNodeBtn">Add Node</button>
+                    </div>
+
+                    <div class="pipeline-section">
+                        <h3>Nodes</h3>
+                        <div class="node-list" id="pipelineNodeList">
+                            <p class="text-muted">No nodes yet.</p>
+                        </div>
+                    </div>
+
+                    <div class="pipeline-section">
+                        <h3>Edges</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="edgeFrom">From</label>
+                                <input type="text" id="edgeFrom" maxlength="64" placeholder="collect-notes" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="edgeTo">To</label>
+                                <input type="text" id="edgeTo" maxlength="64" placeholder="write-brief" autocomplete="off">
+                            </div>
+                            <div class="form-group form-group-action">
+                                <button type="button" class="btn btn-sm" id="addEdgeBtn">Add Edge</button>
+                            </div>
+                        </div>
+                        <div class="edge-list" id="pipelineEdgeList">
+                            <p class="text-muted">No edges yet.</p>
+                        </div>
+                    </div>
+
+                    <div class="pipeline-section">
+                        <h3>Conditional Routing <span class="hint">(optional)</span></h3>
+                        <p class="section-help">Route from a node based on a state value. A node can have either plain edges or one conditional route, not both.</p>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="routeFrom">From Node</label>
+                                <input type="text" id="routeFrom" maxlength="64" placeholder="classify" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="routeField">When State Field</label>
+                                <input type="text" id="routeField" maxlength="64" placeholder="triage" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="routeValue">Equals</label>
+                                <input type="text" id="routeValue" maxlength="200" placeholder="urgent" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="routeTarget">Go To Node</label>
+                                <input type="text" id="routeTarget" maxlength="64" placeholder="escalate" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="routeElse">Otherwise Go To <span class="hint">(optional)</span></label>
+                                <input type="text" id="routeElse" maxlength="64" placeholder="standard" autocomplete="off">
+                            </div>
+                            <div class="form-group form-group-action">
+                                <button type="button" class="btn btn-sm" id="addRouteBtn">Add Route</button>
+                            </div>
+                        </div>
+                        <div class="edge-list" id="pipelineRouteList">
+                            <p class="text-muted">No conditional routes yet.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close-modal="pipelineModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="savePipelineBtn">Save Pipeline</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings page -->
+        <section class="page" id="page-settings">
+            <div class="page-header">
+                <div>
+                    <h1>Settings</h1>
+                    <p class="page-subtitle">Configure providers and runtime defaults. Values are stored in a local environment file.</p>
+                </div>
+            </div>
+            <div class="settings-card">
+                <div class="settings-note" id="settingsNote" hidden></div>
+
+                <h3>LLM Provider</h3>
+                <div class="form-group">
+                    <label for="settingsProvider">Default Provider</label>
+                    <select id="settingsProvider">
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="gemini">Gemini</option>
+                        <option value="vertex">Vertex AI</option>
+                    </select>
+                </div>
+
+                <div class="settings-section">
+                    <h4>OpenAI</h4>
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="settingsOpenaiKey">API Key</label>
+                            <input type="password" id="settingsOpenaiKey" placeholder="Not set" autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label for="settingsOpenaiModel">Model</label>
+                            <input type="text" id="settingsOpenaiModel" placeholder="gpt-4o" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="settingsOpenaiUrl">Base URL</label>
+                        <input type="text" id="settingsOpenaiUrl" placeholder="https://api.openai.com/v1" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>Anthropic</h4>
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="settingsAnthropicKey">API Key</label>
+                            <input type="password" id="settingsAnthropicKey" placeholder="Not set" autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label for="settingsAnthropicModel">Model</label>
+                            <input type="text" id="settingsAnthropicModel" placeholder="claude-3-opus-20240229" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="settingsAnthropicUrl">Base URL</label>
+                        <input type="text" id="settingsAnthropicUrl" placeholder="https://api.anthropic.com/v1" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>Gemini</h4>
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="settingsGeminiKey">API Key</label>
+                            <input type="password" id="settingsGeminiKey" placeholder="Not set" autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label for="settingsGeminiModel">Model</label>
+                            <input type="text" id="settingsGeminiModel" placeholder="gemini-2.5-flash" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="settingsGeminiUrl">Base URL</label>
+                        <input type="text" id="settingsGeminiUrl" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>Vertex AI</h4>
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="settingsVertexKey">API Key</label>
+                            <input type="password" id="settingsVertexKey" placeholder="Not set" autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label for="settingsVertexModel">Model</label>
+                            <input type="text" id="settingsVertexModel" placeholder="gemini-2.5-flash-lite" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="settingsVertexUrl">Base URL</label>
+                        <input type="text" id="settingsVertexUrl" placeholder="https://aiplatform.googleapis.com/v1" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>General</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="settingsMaxIter">Max Iterations</label>
+                            <input type="number" id="settingsMaxIter" min="1" max="1000" placeholder="25">
+                        </div>
+                        <div class="form-group">
+                            <label for="settingsLogLevel">Log Level</label>
+                            <select id="settingsLogLevel">
+                                <option value="DEBUG">DEBUG</option>
+                                <option value="INFO">INFO</option>
+                                <option value="WARNING">WARNING</option>
+                                <option value="ERROR">ERROR</option>
+                                <option value="CRITICAL">CRITICAL</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-primary" id="settingsSaveBtn" disabled>Save Settings</button>
+                </div>
+
+                <div class="settings-section" id="adminSection" hidden>
+                    <h4>Admin Access</h4>
+                    <p class="section-help" id="adminHelp">This deployment requires an admin token for editing and pipeline runs. The token is kept only in this browser tab's session storage.</p>
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="adminTokenInput">Admin Token</label>
+                            <input type="password" id="adminTokenInput" placeholder="Enter ADMIN_TOKEN" autocomplete="off">
+                        </div>
+                        <div class="form-group form-group-action">
+                            <button type="button" class="btn btn-primary" id="adminToggleBtn">Unlock</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

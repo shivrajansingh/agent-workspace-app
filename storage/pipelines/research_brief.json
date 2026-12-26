@@ -1,0 +1,37 @@
+{
+  "name": "Research Brief",
+  "description": "Collect demo research notes, stamp a heading with a safe action, and assemble a brief.",
+  "nodes": [
+    {
+      "id": "collect",
+      "type": "agent",
+      "agent_name": "browser-agent",
+      "prompt_template": "Research the benefits and risks of multi-agent AI workflows for small engineering teams. Return three concise findings and one caution."
+    },
+    {
+      "id": "header",
+      "type": "action",
+      "output_key": "brief_header",
+      "value_template": "Agent Workspace demo brief - topic: multi-agent workflows"
+    },
+    {
+      "id": "write",
+      "type": "agent",
+      "agent_name": "reporter",
+      "prompt_template": "Using the heading '{brief_header}', turn these research notes into a short brief with a summary and next steps:\n\n{collect}"
+    }
+  ],
+  "edges": [
+    {
+      "from": "collect",
+      "to": "header"
+    },
+    {
+      "from": "header",
+      "to": "write"
+    }
+  ],
+  "conditional_edges": [],
+  "entry_point": "collect",
+  "max_iterations": 20
+}

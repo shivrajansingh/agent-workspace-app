@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executing: {{ pipeline_name }} - {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/execute.css">
+</head>
+<body class="execute-body">
+    <div class="execute-container">
+        <div class="execute-header">
+            <div class="execute-header-left">
+                <a href="/" class="back-link">&#8592; Back to Dashboard</a>
+                <h1 class="execute-title">
+                    <span class="execute-pulse" id="statusDot"></span>
+                    <span id="pipelineNameLabel">{{ pipeline_name }}</span>
+                </h1>
+            </div>
+            <div class="execute-header-right">
+                <span class="execute-status" id="statusLabel">Initializing...</span>
+                <span class="execute-timer" id="timerLabel">00:00</span>
+            </div>
+        </div>
+
+        <div class="execute-progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-steps" id="progressSteps"></div>
+        </div>
+
+        <details class="run-input">
+            <summary>Initial State (optional JSON)</summary>
+            <p class="section-help">These values become template variables for the first node, for example <code>{"topic": "release notes"}</code>.</p>
+            <textarea id="initialState" rows="3" spellcheck="false" placeholder='{"topic": "release notes"}'></textarea>
+        </details>
+
+        <div class="terminal" id="terminal">
+            <div class="terminal-header">
+                <span class="terminal-dot red"></span>
+                <span class="terminal-dot yellow"></span>
+                <span class="terminal-dot green"></span>
+                <span class="terminal-title">Pipeline Execution Log</span>
+            </div>
+            <div class="terminal-body" id="terminalBody">
+                <div class="terminal-line system">
+                    <span class="terminal-prompt">$</span>
+                    <span>Initializing pipeline <strong>{{ pipeline_name }}</strong>...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-panel" id="resultPanel" hidden>
+            <div class="result-header">
+                <h3>Final Result</h3>
+                <button class="btn btn-sm btn-ghost" id="copyResultBtn" type="button">Copy JSON</button>
+            </div>
+            <pre class="result-box" id="resultBox"></pre>
+        </div>
+
+        <div class="execute-actions">
+            <a href="/" class="btn btn-ghost">Back to Dashboard</a>
+            <button class="btn btn-primary" id="rerunBtn" type="button" disabled>Re-run Pipeline</button>
+        </div>
+    </div>
+
+    <div id="pipeline-data" data-payload="{{ payload|tojson|forceescape }}" hidden></div>
+    <script src="/static/js/execute.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "name": "Release Readiness",
+  "description": "Outline a change, review a test checklist, and produce a release summary.",
+  "nodes": [
+    {
+      "id": "plan",
+      "type": "agent",
+      "agent_name": "developer",
+      "prompt_template": "Outline a small change that adds a /healthz endpoint to a Python Flask service. List the files to touch and two risks."
+    },
+    {
+      "id": "verify",
+      "type": "agent",
+      "agent_name": "tester",
+      "prompt_template": "Create a short test checklist for this change and give a simulated pass/fail verdict:\n\n{plan}"
+    },
+    {
+      "id": "report",
+      "type": "agent",
+      "agent_name": "reporter",
+      "prompt_template": "Summarize release readiness in five bullet points based on this review:\n\n{verify}"
+    }
+  ],
+  "edges": [
+    {
+      "from": "plan",
+      "to": "verify"
+    },
+    {
+      "from": "verify",
+      "to": "report"
+    }
+  ],
+  "conditional_edges": [],
+  "entry_point": "plan",
+  "max_iterations": 20
+}

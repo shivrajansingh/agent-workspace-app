@@ -1,0 +1,27 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data and checkpoints
+.agent-workspace-data/
+checkpoints/
+*.checkpoint.json
+.mcp.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Tooling and editors
+.vercel/
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
